@@ -1,121 +1,111 @@
 ---
-title: "Ejercicio 5 - Usar habilidades de agente"
+title: "Lección 5: Personalizar y usar una habilidad quality-checks"
+description: "Explora la habilidad quality-checks existente, personaliza el formato de su informe y úsala para validar el filtrado."
 authors:
   - geektrainer
-lastUpdated: 2026-06-30
+lastUpdated: 2026-09-29
 ---
 
-Desarrollar una aplicación suele implicar tareas repetibles, como generar builds, ejecutar pruebas o crear pull requests. Las **habilidades de agente** te permiten dar a Copilot, y a otros agentes de IA, directrices sobre cómo realizar esas tareas. Una habilidad es una carpeta de instrucciones, scripts y recursos que el agente puede cargar bajo demanda. [Agent Skills es un estándar abierto][agent-skills-repo] utilizado por distintos agentes, por lo que la misma habilidad puede funcionar en Copilot Chat en modo agente, Copilot cloud agent, Copilot CLI y la aplicación GitHub Copilot.
+Escribir código es solo una parte del trabajo. Ya has comprobado manualmente que funciona y has usado archivos de instrucciones para que siga los estándares del equipo. ¿Y las pruebas, el lint y el resto de la integración continua (CI)?
 
-Las habilidades viven en la carpeta `.github/skills` de un proyecto, o globalmente en `~/.copilot/skills`. Cada habilidad es una carpeta que contiene un archivo `SKILL.md` con frontmatter YAML (un `name` y un `description`) seguido de las instrucciones en Markdown:
+Las **habilidades de agente** son adecuadas para estas tareas: ayudan a Copilot a entender cómo ejecutar operaciones como estas.
 
-```yaml
----
-name: make-contribution
-description: All changes to code must follow the guidance documented in the repository. Before any issue is filed, branch is made, commits generated, or pull request (or PR) created, a search must be done to ensure the right steps are followed. Whenever asked to create an issue, commit messages, to push code, or create a PR, use this skill so everything is done correctly.
----
-```
+En esta lección:
 
-Las habilidades también pueden incluir subcarpetas con scripts, recursos y material de referencia. La estructura completa se describe en la [especificación de agent skills][agent-skills-spec].
-
-> [!TIP]
-> Las habilidades se cargan dinámicamente. El agente decide qué habilidad se aplica a partir del campo `description`; una descripción clara y específica para el escenario marca la diferencia entre una habilidad que se usa y otra que se ignora.
-
-[agent-skills-repo]: https://github.com/agentskills/agentskills
-[agent-skills-spec]: https://agentskills.io/specification
-
-Vamos a ver cómo una habilidad puede garantizar que las pull requests sigan las especificaciones marcadas por nuestro equipo.
+- explorarás la habilidad existente `quality-checks`.
+- personalizarás el formato de los resultados.
+- volverás a cargar la habilidad y la ejecutarás.
 
 ## Escenario
 
-El equipo tiene una serie de requisitos para las pull requests (PR):
+Tailspin Toys usa la habilidad `quality-checks` para ejecutar pruebas unitarias, lint y comprobaciones de tipos. El equipo quiere mejorar el informe para que los resultados sean más fáciles de leer.
 
-- mensajes de confirmación claros, con los archivos agrupados de forma lógica.
-- todas las pruebas deben superarse antes de crear una PR.
-- cada PR debe contener las siguientes secciones:
-    - una descripción de por qué se hicieron los cambios.
-    - una visión general de los archivos modificados.
-    - fragmentos de bloques de código importantes.
-    - detalles de los cambios realizados agrupados juntos.
+## Instrucciones, scripts y recursos
 
-Como el equipo usa Copilot para generar código y PR, quiere asegurarse de que las herramientas de IA sigan estos requisitos.
+Las habilidades de agente agrupan instrucciones reutilizables para tareas, scripts ejecutables y recursos auxiliares que el agente carga cuando los necesita. Una habilidad se guarda en una carpeta con su nombre e incluye un archivo Markdown `SKILL.md`. El Markdown tiene frontmatter con el nombre y la descripción de la habilidad, una descripción general y pautas sobre cuándo usarla. La carpeta también puede incluir subcarpetas con scripts y otros recursos.
 
-En este ejercicio vas a:
+> [!NOTE]
+> Las carpetas y los archivos adicionales son opcionales. La habilidad `quality-checks` de Tailspin Toys solo contiene `SKILL.md`, porque usa los comandos existentes del proyecto.
 
-- explorar una habilidad existente para crear pull requests.
-- aprender cómo utiliza el agente de IA las habilidades.
-- crear una PR que cumpla las directrices con ayuda de la habilidad.
+Las habilidades se pueden guardar en `.github/skills` para compartirlas en el repositorio o en la carpeta personal `~/.copilot/skills`.
 
-## Ejecutar habilidades
+## Explora la habilidad
 
-Las habilidades se cargan dinámicamente cuando el agente determina que son necesarias. La decisión de qué habilidades usar depende de la descripción del archivo `SKILL.md`. Por eso, es importante que las descripciones sean claras y definan el caso de uso de la habilidad.
+1. Vuelve a tu Codespace. En el editor de Codespaces, abre `.github/skills/quality-checks/SKILL.md`.
+2. Lee el `name` y la `description` de la parte superior. La descripción ayuda a Copilot a decidir cuándo usar la habilidad.
+3. Lee las instrucciones y observa cómo guían las pruebas y el lint.
+4. Comprueba que aún no incluya la sección **Results output formatting**.
 
-## Explorar la habilidad de PR
+## Ejecuta la habilidad antes de cambiarla
 
-Como Tailspin Toys tiene un conjunto de requisitos para crear PR, ha creado una habilidad para ayudar a las herramientas de IA a generar PR que cumplan esas directrices. Vamos a explorar la habilidad para entender qué hará.
+Puedes llamar a las habilidades directamente en Copilot CLI o solicitarlas en lenguaje natural. Pide a Copilot que ejecute las tres comprobaciones:
 
-1. Abre `.github/skills/make-contribution/SKILL.md`.
-2. Fíjate en el nombre y la descripción. Observa cómo la descripción destaca el escenario en el que debe usarse, es decir, siempre que se solicite crear una pull request o confirmar código.
-3. Lee la habilidad. Observa que define reglas sobre cómo deben crearse las ramas, generarse las confirmaciones y redactarse los contenidos de la pull request.
+1. Vuelve a la conversación de filtrado en modo Interactive.
+2. Envía este mensaje:
 
-## Usar la habilidad
+   ```plaintext
+   Run the quality-checks skill for unit tests, lint, and type checks.
+   ```
 
-Como se indicó antes, Copilot CLI invoca automáticamente las habilidades. Como resultado, lo único que tienes que hacer es pedirle a Copilot que cree una PR.
+3. Lee el informe final.
 
-> [!TIP]
-> **Inicia una sesión de Copilot CLI**
->
-> Antes de empezar los ejercicios siguientes, vuelve a tu codespace y abre un terminal (<kbd>Ctrl</kbd>+<kbd>\`</kbd> si no hay ninguno abierto). Después, inicia Copilot CLI con `--yolo` y `--enable-all-github-mcp-tools`:
->
-> ```bash
-> copilot --yolo --enable-all-github-mcp-tools
-> ```
->
-> Para retomar la sesión más reciente de este proyecto en lugar de empezar desde cero, ejecuta `copilot --yolo --enable-all-github-mcp-tools --continue`. Si Copilot CLI ya se está ejecutando desde un ejercicio anterior, envía `/clear` para empezar una conversación limpia.
->
-> `--enable-all-github-mcp-tools` habilita las herramientas GitHub MCP de lectura y escritura para la sesión actual, de modo que Copilot pueda leer tu backlog y abrir pull requests durante el flujo del taller.
+## Personaliza el informe
 
-> [!CAUTION]
-> `--yolo` habilita permisos automáticos completos (`--allow-all-tools`, `--allow-all-paths` y `--allow-all-urls`). Úsalo solo en un entorno aislado, como un Codespace o una máquina virtual, y no lo configures nunca como alias predeterminado para el desarrollo diario. Consulta [Allowing and denying tool use][allow-all-warning] para más información.
+Mejorarás el informe para que indique qué se ejecutó, si se superó y qué resultados comunicaron las herramientas.
 
-[allow-all-warning]: https://docs.github.com/copilot/how-tos/copilot-cli/use-copilot-cli/allowing-tools
+1. Vuelve a `.github/skills/quality-checks/SKILL.md`.
+2. Añade al final del archivo esta sección:
 
-1. Pídele a Copilot que cree una PR con el siguiente prompt:
+   ```markdown
+   ## Results output formatting
 
-    ```
-    Can you please create a pull request for me!
-    ```
+   Upon completion, report each command that ran and whether it passed, failed, or was blocked. Include test counts, durations, errors, warnings, and other metrics only when the tool reports them. Identify the next action for any failure or blocker, and never describe a skipped or incomplete check as passed.
+   ```
 
-2. Copilot confirmará la solicitud. Al cabo de unos instantes, verás que Copilot indica que está utilizando la habilidad **make-contribution**.
+3. El archivo se guarda automáticamente.
 
-3. Después, Copilot seguirá las instrucciones de la habilidad. Empezará ejecutando las pruebas y luego creará una rama, confirmaciones y, finalmente, la PR.
-4. Cuando se cree la PR, vuelve a tu repositorio y ábrela. Observa que las secciones siguen las directrices definidas en la habilidad y coinciden con los requisitos establecidos por el equipo.
-5. Antes de pasar al siguiente ejercicio, restablece tu espacio de trabajo local en una rama nueva desde `main` para que el trabajo de accesibilidad quede separado de esta PR de filtrado:
+## Ejecuta la habilidad actualizada
 
-    ```bash
-    git checkout main
-    git pull
-    git checkout -b accessibility-cli
-    ```
+Copilot CLI puede volver a cargar las habilidades editadas sin reiniciar la conversación.
 
-## Resumen y siguientes pasos
+1. Escribe:
 
-Con la ayuda de una habilidad de agente, has creado una PR nueva que cumple los requisitos documentados. Has hecho lo siguiente:
+   ```plaintext
+   /skills reload
+   ```
 
-- explorar una habilidad existente para crear pull requests.
-- aprender cómo utiliza el agente de IA las habilidades.
-- crear una PR que cumple las directrices con ayuda de la habilidad.
+2. Envía exactamente el mismo mensaje:
 
-Las habilidades son perfectas para tareas concretas, pero para operaciones más amplias conviene aprovechar los [agentes personalizados][next-lesson], que exploraremos a continuación.
+   ```plaintext
+   Run the quality-checks skill for unit tests, lint, and type checks.
+   ```
 
-## Recursos
+3. Lee el informe y compáralo con el primero.
 
-- [Acerca de las habilidades de agente][about-agent-skills]
-- [Especificación de Agent Skills][agent-skills-spec]
-- [Repositorio de Agent Skills][agent-skills-repo]
-- [Habilidades de agente en awesome-copilot][awesome-copilot-skills]
+## Resumen y próximos pasos
 
-[previous-lesson]: ../4-mcp/
-[next-lesson]: ../6-custom-agents/
-[about-agent-skills]: https://docs.github.com/copilot/concepts/agents/about-agent-skills
-[awesome-copilot-skills]: https://github.com/github/awesome-copilot/tree/main/skills
+Has personalizado y usado una habilidad existente. En esta lección:
+
+- exploraste `quality-checks` para ejecutar pruebas unitarias, lint y comprobaciones de tipos.
+- personalizaste el formato de los resultados.
+- volviste a cargar la habilidad y la ejecutaste.
+
+Ese cambio acompañará al filtrado en la PR. A continuación, permitirás que Copilot interactúe con el sitio mediante el [servidor Playwright MCP][next-lesson].
+
+## Más ejemplos de habilidades
+
+Estos ejemplos de la comunidad sirven de referencia; no son tareas adicionales:
+
+- [Especificación de Agent Skills][skill-spec]
+- [Flujo de contribución: `make-repo-contribution`][contribution-example]
+- [Documentos de requisitos: `prd`][prd-example]
+- [Diagramas y script de exportación: `drawio`][drawio-example]
+- [Pruebas del navegador: `webapp-testing`][browser-example]
+
+[previous-lesson]: ../4-custom-instructions/
+[next-lesson]: ../6-mcp-playwright/
+[skill-spec]: https://agentskills.io/specification
+[contribution-example]: https://github.com/github/awesome-copilot/tree/main/skills/make-repo-contribution
+[prd-example]: https://github.com/github/awesome-copilot/tree/main/skills/prd
+[drawio-example]: https://github.com/github/awesome-copilot/tree/main/skills/drawio
+[browser-example]: https://github.com/github/awesome-copilot/tree/main/skills/webapp-testing
